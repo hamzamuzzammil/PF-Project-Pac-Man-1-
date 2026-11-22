@@ -1,6 +1,10 @@
 #include<iostream>
 #include<fstream>
 #include <SFML/Graphics.hpp>
+#include<optional>
+#include<string>
+#include<cstdlib>
+#include<ctime>
 
 using namespace std;
 using namespace sf;
@@ -14,6 +18,7 @@ const float POWER_RADIUS = 8.f;
 const float PLAYER_RADIUS = 12.f;
 const int PLAYER_SPEED = 8;      
 const int NUM_GHOSTS = 4;
+const int MENU = 0, PLAYING = 1, GAME_OVER = 2;
 const int MENU_NEW = 0, MENU_CONTINUE = 1, MENU_EXIT = 2; 
 const int START_LIVES = 3;
 const int POINTS_PELLET = 10, POINTS_POWER = 50, POINTS_GHOST = 200;
@@ -49,7 +54,9 @@ RectangleShape wallBlock({ TILE, TILE });
 CircleShape pellet(PELLET_RADIUS);
 CircleShape powerPellet(POWER_RADIUS);
 CircleShape playerShape(PLAYER_RADIUS);
-
+CircleShape ghostShape(PLAYER_RADIUS);
+Color ghostColor[NUM_GHOSTS];
+Font font;
 
 
 // FUNCTION PROTOTYPES
@@ -61,7 +68,9 @@ void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
 void drawGame(RenderWindow& window);
 
-
+int  oppositeDir(int dir);
+int  getOpenDirs(int g, int options[]);
+int  chooseRandomDir(int options[], int count);
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -71,13 +80,14 @@ bool loadMaze() {
 		cout << "maze.txt not Found" << endl;
 		return false;
 	}
+	int ghostCount = 0;
 	file >> mazeROWS >> mazeCOLS;
 	for (int r = 0; r < mazeROWS; r++)
 	{
 		for (int c = 0; c < mazeCOLS; c++)
 		{
 			file >> maze[r][c];
-			int ghostCount = 0;
+			
 			if (maze[r][c] == 'P')
 			{
 				playerStartRow = r;
@@ -118,6 +128,46 @@ void drawText(RenderWindow& window, const string& str, int size,
 	text.setFillColor(color);
 	text.setPosition({ x, y });
 	window.draw(text);
+}
+
+int oppositeDir(int dir)
+{
+	if (dir == 1)
+		return 2;
+	else if (dir == 2)
+		return 1;
+	else if (dir == 3)
+		return 4;
+	else if (dir == 4)
+		return 3;
+	else
+		return 0;
+}
+
+int getOpenDirs(int g, int options[])
+{
+	int order[4] = { UP, LEFT, DOWN, RIGHT };
+	int count = 0;
+	for (int i = 0; i < 4; i++)
+	{
+		int d = order[i];
+		if (canMove(ghostRow[g], ghostCol[g], d) && d != oppositeDir(ghostDir[g]))
+			options[count++] = d;
+	}
+	if (count == 0)
+	{
+		int back = oppositeDir(ghostDir[g]);
+		if (canMove(ghostRow[g], ghostCol[g], back))
+			options[count++] = back;
+	}
+	return count;
+}
+
+int chooseRandomDir(int options[], int count)
+{
+	int index = rand() % count;
+	return options[index];
+
 }
 
 void drawMaze(RenderWindow& window)
@@ -173,9 +223,7 @@ int main()
 {
 	RenderWindow window(VideoMode({ 570, 680 }), "Pac-Man");
 	window.setFramerateLimit(60);
-	CircleShape ghostShape(PLAYER_RADIUS);
-	Color ghostColor[NUM_GHOSTS];
-	Font font;
+	
 	loadMaze();
 	
 	wallBlock.setFillColor(Color(33, 33, 222));
