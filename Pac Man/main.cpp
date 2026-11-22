@@ -43,11 +43,24 @@ bool ghostBlue[NUM_GHOSTS];
 int blueTimer = 0;
 int prevPlayerRow = 0, prevPlayerCol = 0;
 int prevGhostRow[NUM_GHOSTS], prevGhostCol[NUM_GHOSTS];
+
+//Shapes
+RectangleShape wallBlock({ TILE, TILE });
+CircleShape pellet(PELLET_RADIUS);
+CircleShape powerPellet(POWER_RADIUS);
+CircleShape playerShape(PLAYER_RADIUS);
+
+
+
 // FUNCTION PROTOTYPES
 bool loadMaze();
 bool canMove(int row, int col, int dir);
 void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
+void drawMaze(RenderWindow& window);
+void drawPlayer(RenderWindow& window);
+void drawGame(RenderWindow& window);
+
 
 
 //FUNCTION DEFINITIONS
@@ -107,6 +120,54 @@ void drawText(RenderWindow& window, const string& str, int size,
 	window.draw(text);
 }
 
+void drawMaze(RenderWindow& window)
+{
+	for (int i = 0; i < mazeROWS; i++)
+	{
+		for (int j = 0; j < mazeCOLS; j++)
+		{
+			if (maze[i][j] == '#')
+			{
+				wallBlock.setPosition({ j * TILE, i * TILE + HUD });
+				window.draw(wallBlock);
+			}
+			else if (maze[i][j] == '.')
+			{
+				float offset = TILE / 2 - PELLET_RADIUS;   // 15 - 3 = 12
+				pellet.setPosition({ j * TILE + offset, i * TILE + HUD + offset });
+				window.draw(pellet);
+			}
+			else if (maze[i][j] == 'o')
+			{
+				float offset = TILE / 2 - POWER_RADIUS;    // 15 - 8 = 7
+				powerPellet.setPosition({ j * TILE + offset, i * TILE + HUD + offset });
+				window.draw(powerPellet);
+			}
+		}
+	}
+}
+void drawPlayer(RenderWindow& window)
+{
+	float offset = TILE / 2 - PLAYER_RADIUS;   // centres the circle in its tile
+	playerShape.setPosition({ playerCol * TILE + offset, playerRow * TILE + HUD + offset });
+	window.draw(playerShape);
+}
+
+void drawGame(RenderWindow& window)
+{
+	window.clear(Color::Black);
+	// >>> CHANGE (step 3): wrap the drawing in switch (gameState):
+	//       MENU      -> drawMenu(window)
+	//       PLAYING   -> drawMaze, drawPlayer, drawGhosts, drawHUD, and
+	//                    drawDistanceMap when showDistances is true
+	//       GAME_OVER -> drawGameOverScreen(window)
+	drawMaze(window);
+	drawPlayer(window);    // after the maze so it appears on top
+	window.display();
+}
+
+
+
 
 int main()
 {
@@ -117,6 +178,10 @@ int main()
 	Font font;
 	loadMaze();
 	
+	wallBlock.setFillColor(Color(33, 33, 222));
+	pellet.setFillColor(Color(255, 232, 200));
+	powerPellet.setFillColor(Color(255, 232, 200));
+	playerShape.setFillColor(Color::Yellow);
 
 	if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
 	{
@@ -132,8 +197,7 @@ int main()
 				window.close();
 			}
 		}
-		window.clear(Color::Black);
-		window.display();
+		drawGame(window);
 	}
 	return 0;
 }
