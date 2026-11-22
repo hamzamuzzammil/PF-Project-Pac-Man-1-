@@ -64,6 +64,7 @@ bool loadMaze();
 bool canMove(int row, int col, int dir);
 void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
+void drawHUD(RenderWindow& window);
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
 void drawGame(RenderWindow& window);
@@ -82,6 +83,7 @@ bool loadMaze() {
 	}
 	int ghostCount = 0;
 	file >> mazeROWS >> mazeCOLS;
+	pelletsLeft = 0;
 	for (int r = 0; r < mazeROWS; r++)
 	{
 		for (int c = 0; c < mazeCOLS; c++)
@@ -100,6 +102,10 @@ bool loadMaze() {
 				ghostStartCol[ghostCount] = c;
 				ghostCount++;
 				maze[r][c] = '-';
+			}
+			else if (maze[r][c] == '.' || maze[r][c] == 'o')
+			{
+				pelletsLeft++;
 			}
 		}
 	}
@@ -212,10 +218,23 @@ void drawGame(RenderWindow& window)
 	//                    drawDistanceMap when showDistances is true
 	//       GAME_OVER -> drawGameOverScreen(window)
 	drawMaze(window);
+	drawHUD(window);
 	drawPlayer(window);    // after the maze so it appears on top
 	window.display();
 }
 
+void drawHUD(RenderWindow& window)
+{
+	drawText(window, "SCORE " + to_string(score), 20, 15, 5, Color::White);
+	drawText(window, "LIVES", 20, 420, 5, Color::White);
+	for (int i = 0; i < lives; i++)
+	{
+		CircleShape lifeCircle(6.f);
+		lifeCircle.setFillColor(Color::Yellow);
+		lifeCircle.setPosition({ 490.f + i * 20.f, 16.f });
+		window.draw(lifeCircle);
+	}
+}
 
 
 
