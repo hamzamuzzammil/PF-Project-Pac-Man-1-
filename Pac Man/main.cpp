@@ -62,13 +62,15 @@ Font font;
 // FUNCTION PROTOTYPES
 bool loadMaze();
 bool canMove(int row, int col, int dir);
+void movePlayer();
 void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
 void drawHUD(RenderWindow& window);
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
+void handleinput(RenderWindow& window);
+void updateGame();
 void drawGame(RenderWindow& window);
-
 int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
@@ -236,6 +238,74 @@ void drawHUD(RenderWindow& window)
 	}
 }
 
+void movePlayer()
+{
+	playerTimer++;
+	if (playerTimer < PLAYER_SPEED)
+		return;               // not time to move yet
+	playerTimer = 0;
+	// 1. turn if the requested direction is open
+	if (canMove(playerRow, playerCol, keyDir))
+		playerDir = keyDir;
+	// 2. move one cell in the current direction if it's open
+	if (canMove(playerRow, playerCol, playerDir))
+	{
+		if (playerDir == UP) playerRow--;
+		else if (playerDir == DOWN) playerRow++;
+		else if (playerDir == LEFT) playerCol--;
+		else if (playerDir == RIGHT) playerCol++;
+		// >>> CHANGE (step 1): the player has just stepped into a new
+		//     cell, call eatPellet() here (only when a move really
+		//     happened, which is why it belongs inside this if).
+		// >>> CHANGE (step 10, bonus): also rebuild the distance map
+		//     here with buildDistanceMap().
+	}
+	else
+	{
+		playerDir = NONE;     // hit a wall, stop
+	}
+}
+
+void handleinput(RenderWindow& window)
+{
+	while (const optional event = window.pollEvent())
+	{
+		if (event->is<Event::Closed>())
+		{
+			window.close();
+		}
+		else if (const auto* key = event->getIf<Event::KeyPressed>())
+		{
+			// >>> CHANGE (step 3): replace everything inside this
+			//     KeyPressed branch with ONE switch (gameState):
+			//       MENU      -> handleMenuKey(window, key->code)
+			//       PLAYING   -> handlePlayingKey(key->code)
+			//       GAME_OVER -> handleGameOverKey(key->code)
+			//     The four if/else blocks below move into
+			//     handlePlayingKey().
+			if (key->code == Keyboard::Key::Up || key->code == Keyboard::Key::W)
+			{
+				keyDir = UP;
+			}
+			else if (key->code == Keyboard::Key::Down || key->code == Keyboard::Key::S)
+			{
+				keyDir = DOWN;
+			}
+			else if (key->code == Keyboard::Key::Left || key->code == Keyboard::Key::A)
+			{
+				keyDir = LEFT;
+			}
+			else if (key->code == Keyboard::Key::Right || key->code == Keyboard::Key::D)
+			{
+				keyDir = RIGHT;
+			}
+		}
+	}
+}
+void updateGame()
+{
+	movePlayer();
+}
 
 
 int main()
@@ -257,13 +327,8 @@ int main()
 
 	while (window.isOpen())
 	{
-		while (const optional event = window.pollEvent())
-		{
-			if (event->is<Event::Closed>())
-			{
-				window.close();
-			}
-		}
+		handleinput(window);
+		updateGame();
 		drawGame(window);
 	}
 	return 0;
