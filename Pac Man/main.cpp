@@ -65,6 +65,7 @@ bool canMove(int row, int col, int dir);
 void movePlayer();
 void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
+void drawGhosts(RenderWindow& window);
 void drawHUD(RenderWindow& window);
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
@@ -74,6 +75,7 @@ void drawGame(RenderWindow& window);
 int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
+int  chooseChaserDir(int g, int options[], int count);
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -206,7 +208,7 @@ void drawMaze(RenderWindow& window)
 }
 void drawPlayer(RenderWindow& window)
 {
-	float offset = TILE / 2 - PLAYER_RADIUS;   // centres the circle in its tile
+	float offset = TILE / 2 - PLAYER_RADIUS;   
 	playerShape.setPosition({ playerCol * TILE + offset, playerRow * TILE + HUD + offset });
 	window.draw(playerShape);
 }
@@ -214,13 +216,10 @@ void drawPlayer(RenderWindow& window)
 void drawGame(RenderWindow& window)
 {
 	window.clear(Color::Black);
-	// >>> CHANGE (step 3): wrap the drawing in switch (gameState):
-	//       MENU      -> drawMenu(window)
-	//       PLAYING   -> drawMaze, drawPlayer, drawGhosts, drawHUD, and
-	//                    drawDistanceMap when showDistances is true
-	//       GAME_OVER -> drawGameOverScreen(window)
+	
 	drawMaze(window);
 	drawHUD(window);
+	drawGhosts(window);
 	drawPlayer(window);    // after the maze so it appears on top
 	window.display();
 }
@@ -242,23 +241,19 @@ void movePlayer()
 {
 	playerTimer++;
 	if (playerTimer < PLAYER_SPEED)
-		return;               // not time to move yet
+		return;           
 	playerTimer = 0;
-	// 1. turn if the requested direction is open
+
 	if (canMove(playerRow, playerCol, keyDir))
 		playerDir = keyDir;
-	// 2. move one cell in the current direction if it's open
+
 	if (canMove(playerRow, playerCol, playerDir))
 	{
 		if (playerDir == UP) playerRow--;
 		else if (playerDir == DOWN) playerRow++;
 		else if (playerDir == LEFT) playerCol--;
 		else if (playerDir == RIGHT) playerCol++;
-		// >>> CHANGE (step 1): the player has just stepped into a new
-		//     cell, call eatPellet() here (only when a move really
-		//     happened, which is why it belongs inside this if).
-		// >>> CHANGE (step 10, bonus): also rebuild the distance map
-		//     here with buildDistanceMap().
+	
 	}
 	else
 	{
@@ -276,13 +271,7 @@ void handleinput(RenderWindow& window)
 		}
 		else if (const auto* key = event->getIf<Event::KeyPressed>())
 		{
-			// >>> CHANGE (step 3): replace everything inside this
-			//     KeyPressed branch with ONE switch (gameState):
-			//       MENU      -> handleMenuKey(window, key->code)
-			//       PLAYING   -> handlePlayingKey(key->code)
-			//       GAME_OVER -> handleGameOverKey(key->code)
-			//     The four if/else blocks below move into
-			//     handlePlayingKey().
+			
 			if (key->code == Keyboard::Key::Up || key->code == Keyboard::Key::W)
 			{
 				keyDir = UP;
@@ -302,6 +291,52 @@ void handleinput(RenderWindow& window)
 		}
 	}
 }
+int chooseChaserDir(int g, int options[], int count)
+{
+	int smallest = 0;
+	int newrow = ghostRow[g], newcol = ghostCol[g], nextnewrow = ghostRow[g], nextnewcol = ghostCol[g];
+	if (options[smallest] == UP) newrow--;
+	else if (options[smallest] == DOWN) newrow++;
+	else if (options[smallest] == LEFT) newcol--;
+	else if (options[smallest] == RIGHT) newcol++;
+	for (int i = 1; i < count; i++)
+	{
+		nextnewrow = ghostRow[g];
+		nextnewcol = ghostCol[g];
+		if (options[i] == UP) nextnewrow--;
+		else if (options[i] == DOWN) nextnewrow++;
+		else if (options[i] == LEFT) nextnewcol--;
+		else if (options[i] == RIGHT) nextnewcol++;
+		if ((abs(newrow - playerRow) + abs(newcol - playerCol)) > (abs(nextnewrow - playerRow) + abs(nextnewcol - playerCol)))
+		{
+			smallest = i;
+			newrow = nextnewrow;
+			newcol = nextnewcol;
+		}
+	}
+	return options[smallest];
+}
+void drawGhosts(RenderWindow& window)
+{
+	float offset = TILE / 2 - PLAYER_RADIUS;
+
+	for (int g = 0; g < NUM_GHOSTS; g++)
+	{
+
+		if (ghostBlue[g])
+			ghostShape.setFillColor(Color::Blue);
+
+		
+		else
+			ghostShape.setFillColor(ghostColor[g]);
+
+		ghostShape.setPosition({ ghostCol[g] * TILE + offset,
+								 ghostRow[g] * TILE + HUD + offset });
+
+		window.draw(ghostShape);
+	}
+}
+
 void updateGame()
 {
 	movePlayer();
@@ -314,7 +349,10 @@ int main()
 	window.setFramerateLimit(60);
 	
 	loadMaze();
-	
+	ghostColor[0] = Color::Red;
+	ghostColor[1] = Color(255, 184, 255);   
+	ghostColor[2] = Color::Cyan;
+	ghostColor[3] = Color(255, 165, 0);     
 	wallBlock.setFillColor(Color(33, 33, 222));
 	pellet.setFillColor(Color(255, 232, 200));
 	powerPellet.setFillColor(Color(255, 232, 200));
