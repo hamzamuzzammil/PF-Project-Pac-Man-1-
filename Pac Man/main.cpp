@@ -73,6 +73,7 @@ void drawPlayer(RenderWindow& window);
 void handleinput(RenderWindow& window);
 void updateGame();
 void drawGame(RenderWindow& window);
+void eatPellet();
 int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
@@ -265,6 +266,7 @@ void movePlayer()
 		else if (playerDir == DOWN) playerRow++;
 		else if (playerDir == LEFT) playerCol--;
 		else if (playerDir == RIGHT) playerCol++;
+		eatPellet();
 
 	}
 	else
@@ -424,6 +426,27 @@ void sendGhostHome(int g)
 	ghostDir[g] = NONE;
 	ghostTimer[g] = 0;
 
+}
+
+
+void eatPellet() {
+	if (maze[playerRow][playerCol] == '.') {
+		score += 10;
+		pelletsLeft--;
+		maze[playerRow][playerCol] = '-';
+		if (pelletsLeft == 0) {
+			endGame(true);
+		}
+	}
+	if (maze[playerRow][playerCol] == 'o') {
+		score += 50;
+		pelletsLeft--;
+		maze[playerRow][playerCol] = '-';
+		activateBlueMode();
+		if (pelletsLeft == 0) {
+			endGame(true);
+		}
+	}
 }
 
 int main()
