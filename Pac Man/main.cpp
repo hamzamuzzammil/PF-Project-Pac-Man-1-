@@ -77,6 +77,9 @@ int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
 int  chooseChaserDir(int g, int options[], int count);
+void activateBlueMode();
+void updateBlueTimer();
+void sendGhostHome(int g);
 void endGame(bool won);
 void resetPositions();
 void startNewGame();
@@ -397,7 +400,31 @@ void startNewGame()
 	resetPositions();
 	gameState = PLAYING;
 }
+void activateBlueMode()
+{
+	blueTimer = BLUE_TIME;
+	for (int i = 0;i < NUM_GHOSTS;i++)
+		ghostBlue[i] = 1;
+}
+void updateBlueTimer()
+{
+	if (blueTimer > 0)
+		blueTimer--;
+	else if (blueTimer == 0)
+		for (int i = 0;i < NUM_GHOSTS;i++)
+			ghostBlue[i] = 0;
+}
+void sendGhostHome(int g)
+{
+	ghostRow[g] = ghostStartRow[g];
+	ghostCol[g] = ghostStartCol[g];
+	prevGhostRow[g] = ghostRow[g];
+	prevGhostCol[g] = ghostCol[g];
+	ghostBlue[g] = false;
+	ghostDir[g] = NONE;
+	ghostTimer[g] = 0;
 
+}
 
 int main()
 {
