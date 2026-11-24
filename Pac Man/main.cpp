@@ -16,15 +16,15 @@ const float HUD = 50.f;
 const float PELLET_RADIUS = 3.f;
 const float POWER_RADIUS = 8.f;
 const float PLAYER_RADIUS = 12.f;
-const int PLAYER_SPEED = 8;      
+const int PLAYER_SPEED = 8;
 const int NUM_GHOSTS = 4;
 const int MENU = 0, PLAYING = 1, GAME_OVER = 2;
-const int MENU_NEW = 0, MENU_CONTINUE = 1, MENU_EXIT = 2; 
+const int MENU_NEW = 0, MENU_CONTINUE = 1, MENU_EXIT = 2;
 const int START_LIVES = 3;
 const int POINTS_PELLET = 10, POINTS_POWER = 50, POINTS_GHOST = 200;
-const int GHOST_SPEED = 10;         
-const int BLUE_GHOST_SPEED = 16;    
-const int BLUE_TIME = 5 * 60;       
+const int GHOST_SPEED = 10;
+const int BLUE_GHOST_SPEED = 16;
+const int BLUE_TIME = 5 * 60;
 
 //Globals Variables
 int keyDir = NONE;
@@ -36,15 +36,15 @@ int pelletsLeft = 0;
 int playerRow = 0, playerCol = 0;
 int playerDir = NONE;
 int playerTimer = 0;
-int gameState = MENU; 
-int menuChoice = MENU_NEW; 
-bool showNoSaveMsg = false; 
-bool playerWon = false; 
+int gameState = MENU;
+int menuChoice = MENU_NEW;
+bool showNoSaveMsg = false;
+bool playerWon = false;
 int score = 0;
 int lives = START_LIVES;
 int ghostRow[NUM_GHOSTS], ghostCol[NUM_GHOSTS], ghostDir[NUM_GHOSTS];
-int ghostTimer[NUM_GHOSTS];     
-bool ghostBlue[NUM_GHOSTS];         
+int ghostTimer[NUM_GHOSTS];
+bool ghostBlue[NUM_GHOSTS];
 int blueTimer = 0;
 int prevPlayerRow = 0, prevPlayerCol = 0;
 int prevGhostRow[NUM_GHOSTS], prevGhostCol[NUM_GHOSTS];
@@ -73,12 +73,16 @@ void drawPlayer(RenderWindow& window);
 void handleinput(RenderWindow& window);
 void updateGame();
 void drawGame(RenderWindow& window);
-void eatPellet();
 int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
 int  chooseChaserDir(int g, int options[], int count);
+void activateBlueMode();
+void updateBlueTimer();
+void sendGhostHome(int g);
 void endGame(bool won);
+void resetPositions();
+void startNewGame();
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -96,7 +100,7 @@ bool loadMaze() {
 		for (int c = 0; c < mazeCOLS; c++)
 		{
 			file >> maze[r][c];
-			
+
 			if (maze[r][c] == 'P')
 			{
 				playerStartRow = r;
@@ -211,7 +215,7 @@ void drawMaze(RenderWindow& window)
 }
 void drawPlayer(RenderWindow& window)
 {
-	float offset = TILE / 2 - PLAYER_RADIUS;   
+	float offset = TILE / 2 - PLAYER_RADIUS;
 	playerShape.setPosition({ playerCol * TILE + offset, playerRow * TILE + HUD + offset });
 	window.draw(playerShape);
 }
@@ -219,12 +223,17 @@ void drawPlayer(RenderWindow& window)
 void drawGame(RenderWindow& window)
 {
 	window.clear(Color::Black);
-	
+
 	drawMaze(window);
 	drawHUD(window);
 	drawGhosts(window);
 	drawPlayer(window);    // after the maze so it appears on top
 	window.display();
+}
+
+void clearSaveFile()
+{
+	ofstream file("savegame.txt");
 }
 
 void drawHUD(RenderWindow& window)
@@ -244,7 +253,7 @@ void movePlayer()
 {
 	playerTimer++;
 	if (playerTimer < PLAYER_SPEED)
-		return;           
+		return;
 	playerTimer = 0;
 
 	if (canMove(playerRow, playerCol, keyDir))
@@ -256,8 +265,7 @@ void movePlayer()
 		else if (playerDir == DOWN) playerRow++;
 		else if (playerDir == LEFT) playerCol--;
 		else if (playerDir == RIGHT) playerCol++;
-		eatPellet();
-	
+
 	}
 	else
 	{
@@ -275,7 +283,7 @@ void handleinput(RenderWindow& window)
 		}
 		else if (const auto* key = event->getIf<Event::KeyPressed>())
 		{
-			
+
 			if (key->code == Keyboard::Key::Up || key->code == Keyboard::Key::W)
 			{
 				keyDir = UP;
@@ -295,33 +303,6 @@ void handleinput(RenderWindow& window)
 		}
 	}
 }
-
-  
-void eatPellet() {
-	if (maze[playerRow][playerCol] == '.') {
-		score += 10;
-		pelletsLeft--;
-		maze[playerRow][playerCol] = '-';
-		if (pelletsLeft == 0) {
-			endGame(true);
-		}
-	}
-	if (maze[playerRow][playerCol] == 'o') {
-		score += 50;
-		pelletsLeft--;
-		maze[playerRow][playerCol] = '-';
-		activateBlueMode();
-		if (pelletsLeft == 0) {
-			endGame(true);
-		}
-	}
-}
-
-
-
-
-
-
 int chooseChaserDir(int g, int options[], int count)
 {
 	int smallest = 0;
@@ -347,6 +328,16 @@ int chooseChaserDir(int g, int options[], int count)
 	}
 	return options[smallest];
 }
+
+void endGame(bool won)
+{
+	playerWon = won;
+	gameState = GAME_OVER;
+	clearSaveFile();
+}
+
+
+
 void drawGhosts(RenderWindow& window)
 {
 	float offset = TILE / 2 - PLAYER_RADIUS;
@@ -357,7 +348,7 @@ void drawGhosts(RenderWindow& window)
 		if (ghostBlue[g])
 			ghostShape.setFillColor(Color::Blue);
 
-		
+
 		else
 			ghostShape.setFillColor(ghostColor[g]);
 
@@ -373,17 +364,79 @@ void updateGame()
 	movePlayer();
 }
 
+void resetPositions()
+{
+	blueTimer = 0;
+	playerRow = playerStartRow;
+	playerCol = playerStartCol;
+	playerDir = NONE;
+	keyDir = NONE;
+	playerTimer = 0;
+	for (int i = 0; i < NUM_GHOSTS; i++)
+	{
+		ghostRow[i] = ghostStartRow[i];
+		ghostCol[i] = ghostStartCol[i];
+		ghostDir[i] = NONE;
+		ghostTimer[i] = 0;
+		ghostBlue[i] = false;
+		prevGhostRow[i] = ghostRow[i];
+		prevGhostCol[i] = ghostCol[i];
+	}
+	prevPlayerRow = playerRow;
+	prevPlayerCol = playerCol;
+}
+
+void startNewGame()
+{
+	if (!loadMaze())
+	{
+		cout << "Could not load maze!" << endl;
+		return;
+	}
+	score = 0;
+	lives = START_LIVES;
+	playerWon = false;
+	keyDir = NONE;
+	resetPositions();
+	gameState = PLAYING;
+}
+void activateBlueMode()
+{
+	blueTimer = BLUE_TIME;
+	for (int i = 0;i < NUM_GHOSTS;i++)
+		ghostBlue[i] = 1;
+}
+void updateBlueTimer()
+{
+	if (blueTimer > 0)
+		blueTimer--;
+	else if (blueTimer == 0)
+		for (int i = 0;i < NUM_GHOSTS;i++)
+			ghostBlue[i] = 0;
+}
+void sendGhostHome(int g)
+{
+	ghostRow[g] = ghostStartRow[g];
+	ghostCol[g] = ghostStartCol[g];
+	prevGhostRow[g] = ghostRow[g];
+	prevGhostCol[g] = ghostCol[g];
+	ghostBlue[g] = false;
+	ghostDir[g] = NONE;
+	ghostTimer[g] = 0;
+
+}
 
 int main()
 {
 	RenderWindow window(VideoMode({ 570, 680 }), "Pac-Man");
 	window.setFramerateLimit(60);
-	
+
 	loadMaze();
+	resetPositions();
 	ghostColor[0] = Color::Red;
-	ghostColor[1] = Color(255, 184, 255);   
+	ghostColor[1] = Color(255, 184, 255);
 	ghostColor[2] = Color::Cyan;
-	ghostColor[3] = Color(255, 165, 0);     
+	ghostColor[3] = Color(255, 165, 0);
 	wallBlock.setFillColor(Color(33, 33, 222));
 	pellet.setFillColor(Color(255, 232, 200));
 	powerPellet.setFillColor(Color(255, 232, 200));
