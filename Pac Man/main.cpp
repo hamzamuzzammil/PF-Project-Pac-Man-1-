@@ -73,6 +73,7 @@ void drawPlayer(RenderWindow& window);
 void handleinput(RenderWindow& window);
 void updateGame();
 void drawGame(RenderWindow& window);
+void eatPellet();
 int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
@@ -226,11 +227,6 @@ void drawGame(RenderWindow& window)
 	window.display();
 }
 
-void clearSaveFile()
-{
-	ofstream file("savegame.txt");
-}
-
 void drawHUD(RenderWindow& window)
 {
 	drawText(window, "SCORE " + to_string(score), 20, 15, 5, Color::White);
@@ -260,6 +256,7 @@ void movePlayer()
 		else if (playerDir == DOWN) playerRow++;
 		else if (playerDir == LEFT) playerCol--;
 		else if (playerDir == RIGHT) playerCol++;
+		eatPellet();
 	
 	}
 	else
@@ -298,6 +295,33 @@ void handleinput(RenderWindow& window)
 		}
 	}
 }
+
+  
+void eatPellet() {
+	if (maze[playerRow][playerCol] == '.') {
+		score += 10;
+		pelletsLeft--;
+		maze[playerRow][playerCol] = '-';
+		if (pelletsLeft == 0) {
+			endGame(true);
+		}
+	}
+	if (maze[playerRow][playerCol] == 'o') {
+		score += 50;
+		pelletsLeft--;
+		maze[playerRow][playerCol] = '-';
+		activateBlueMode();
+		if (pelletsLeft == 0) {
+			endGame(true);
+		}
+	}
+}
+
+
+
+
+
+
 int chooseChaserDir(int g, int options[], int count)
 {
 	int smallest = 0;
@@ -323,16 +347,6 @@ int chooseChaserDir(int g, int options[], int count)
 	}
 	return options[smallest];
 }
-
-void endGame(bool won)
-{
-	playerWon = won;
-	gameState = GAME_OVER;
-	clearSaveFile();
-}
-
-
-
 void drawGhosts(RenderWindow& window)
 {
 	float offset = TILE / 2 - PLAYER_RADIUS;
@@ -358,8 +372,6 @@ void updateGame()
 {
 	movePlayer();
 }
-
-
 
 
 int main()
