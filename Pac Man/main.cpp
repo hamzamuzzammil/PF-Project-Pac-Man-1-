@@ -78,6 +78,8 @@ int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
 int  chooseChaserDir(int g, int options[], int count);
 void endGame(bool won);
+void resetPositions();
+void startNewGame();
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -359,7 +361,42 @@ void updateGame()
 	movePlayer();
 }
 
+void resetPositions()
+{
+	blueTimer = 0;
+	playerRow = playerStartRow;
+	playerCol = playerStartCol;
+	playerDir = NONE;
+	keyDir = NONE;
+	playerTimer = 0;
+	for (int i = 0; i < NUM_GHOSTS; i++)
+	{
+		ghostRow[i] = ghostStartRow[i];
+		ghostCol[i] = ghostStartCol[i];
+		ghostDir[i] = NONE;
+		ghostTimer[i] = 0;
+		ghostBlue[i] = false;
+		prevGhostRow[i] = ghostRow[i];
+		prevGhostCol[i] = ghostCol[i];
+	}
+	prevPlayerRow = playerRow;
+	prevPlayerCol = playerCol;
+}
 
+void startNewGame()
+{
+	if (!loadMaze())
+	{
+		cout << "Could not load maze!" << endl;
+		return;
+	}
+	score = 0;
+	lives = START_LIVES;
+	playerWon = false;
+	keyDir = NONE;
+	resetPositions();
+	gameState = PLAYING;
+}
 
 
 int main()
@@ -368,6 +405,7 @@ int main()
 	window.setFramerateLimit(60);
 	
 	loadMaze();
+	resetPositions();
 	ghostColor[0] = Color::Red;
 	ghostColor[1] = Color(255, 184, 255);   
 	ghostColor[2] = Color::Cyan;
