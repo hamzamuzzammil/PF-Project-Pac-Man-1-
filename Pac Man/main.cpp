@@ -67,6 +67,7 @@ void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
 void drawGhosts(RenderWindow& window);
 void drawHUD(RenderWindow& window);
+void clearSaveFile();
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
 void handleinput(RenderWindow& window);
@@ -76,6 +77,7 @@ int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
 int  chooseChaserDir(int g, int options[], int count);
+void endGame(bool won);
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -224,6 +226,11 @@ void drawGame(RenderWindow& window)
 	window.display();
 }
 
+void clearSaveFile()
+{
+	ofstream file("savegame.txt");
+}
+
 void drawHUD(RenderWindow& window)
 {
 	drawText(window, "SCORE " + to_string(score), 20, 15, 5, Color::White);
@@ -316,6 +323,16 @@ int chooseChaserDir(int g, int options[], int count)
 	}
 	return options[smallest];
 }
+
+void endGame(bool won)
+{
+	playerWon = won;
+	gameState = GAME_OVER;
+	clearSaveFile();
+}
+
+
+
 void drawGhosts(RenderWindow& window)
 {
 	float offset = TILE / 2 - PLAYER_RADIUS;
@@ -341,6 +358,8 @@ void updateGame()
 {
 	movePlayer();
 }
+
+
 
 
 int main()
