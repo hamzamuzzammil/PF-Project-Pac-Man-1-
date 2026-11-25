@@ -79,6 +79,8 @@ int  oppositeDir(int dir);
 int  getOpenDirs(int g, int options[]);
 int  chooseRandomDir(int options[], int count);
 int  chooseChaserDir(int g, int options[], int count);
+void moveOneGhost(int g);
+void moveGhosts();
 void activateBlueMode();
 void updateBlueTimer();
 void sendGhostHome(int g);
@@ -368,6 +370,7 @@ void drawGhosts(RenderWindow& window)
 void updateGame()
 {
 	movePlayer();
+	moveGhosts();
 }
 
 void resetPositions()
@@ -430,6 +433,43 @@ void sendGhostHome(int g)
 	ghostDir[g] = NONE;
 	ghostTimer[g] = 0;
 
+}
+void moveOneGhost(int g)
+{
+	int options[4], count = getOpenDirs(g, options);
+	if (count == 0)
+		return;
+	if (ghostBlue[g] || g == 1 || g == 3)
+		ghostDir[g] = chooseRandomDir(options, count);
+	else
+		ghostDir[g] = chooseChaserDir(g, options, count);
+	if (ghostDir[g] == 1)
+		ghostRow[g]--;
+	else if (ghostDir[g] == 2)
+		ghostRow[g]++;
+	else if (ghostDir[g] == 3)
+		ghostCol[g]--;
+	else if (ghostDir[g] == 4)
+		ghostCol[g]++;
+
+}
+void moveGhosts()
+{
+	int speed;
+	for (int g = 0; g < NUM_GHOSTS; g++)
+	{
+		ghostTimer[g]++;
+		if (ghostBlue[g])
+			speed = BLUE_GHOST_SPEED;
+		else
+			speed = GHOST_SPEED;
+		if (ghostTimer[g] >= speed)
+		{
+			ghostTimer[g] = 0;
+			moveOneGhost(g);
+		}
+
+	}
 }
 
 
