@@ -67,6 +67,7 @@ void drawText(RenderWindow& window, const string& str, int size,
 	float x, float y, Color color);
 void drawGhosts(RenderWindow& window);
 void drawHUD(RenderWindow& window);
+void drawMenu(RenderWindow& window);
 void clearSaveFile();
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
@@ -84,6 +85,9 @@ void sendGhostHome(int g);
 void endGame(bool won);
 void resetPositions();
 void startNewGame();
+void handleMenuKey(RenderWindow& window, Keyboard::Key code);
+void handleGameOverKey(Keyboard::Key code);
+
 
 //FUNCTION DEFINITIONS
 bool loadMaze() {
@@ -448,6 +452,60 @@ void eatPellet() {
 		}
 	}
 }
+
+void drawMenu(RenderWindow& window)
+{
+	drawText(window, "PAC-MAN", 48, 170, 100, Color::Yellow);
+	drawText(window, "New Game", 26, 200, 250,
+		menuChoice == MENU_NEW ? Color::Yellow : Color::White);
+	drawText(window, "Continue", 26, 200, 300,
+		menuChoice == MENU_CONTINUE ? Color::Yellow : Color::White);
+	drawText(window, "Exit", 26, 200, 350,
+		menuChoice == MENU_EXIT ? Color::Yellow : Color::White);
+	if (showNoSaveMsg)
+	{
+		drawText(window, "No saved game", 20, 170, 420, Color::Red);
+	}
+}
+
+void handleMenuKey(RenderWindow& window, Keyboard::Key code)
+{
+	if (code == Keyboard::Key::Down || code == Keyboard::Key::S)
+	{
+		if (menuChoice < 2)
+		{
+			menuChoice++;
+		}
+	}
+	if (code == Keyboard::Key::Up || code == Keyboard::Key::W)
+	{
+		if (menuChoice > 0)
+		{
+			menuChoice--;
+		}
+	}
+	if (code == Keyboard::Key::Enter)
+	{
+		if (menuChoice == MENU_NEW)
+		{
+			startNewGame();
+		}
+		else if (menuChoice == MENU_EXIT)
+		{
+			window.close();
+		}
+	}
+}
+
+void handleGameOverKey(Keyboard::Key code)
+{
+	if (code == Keyboard::Key::Enter)
+	{
+		gameState = MENU;
+		menuChoice = MENU_NEW;
+	}
+}
+
 
 int main()
 {
