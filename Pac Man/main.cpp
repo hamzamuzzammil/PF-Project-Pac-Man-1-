@@ -68,6 +68,8 @@ void drawText(RenderWindow& window, const string& str, int size,
 void drawGhosts(RenderWindow& window);
 void drawHUD(RenderWindow& window);
 void drawMenu(RenderWindow& window);
+void countPellets();
+void saveGame();
 void clearSaveFile();
 void drawMaze(RenderWindow& window);
 void drawPlayer(RenderWindow& window);
@@ -236,6 +238,44 @@ void drawGame(RenderWindow& window)
 	drawGhosts(window);
 	drawPlayer(window);    // after the maze so it appears on top
 	window.display();
+}
+
+void countPellets()
+{
+	pelletsLeft = 0;
+	for (int i = 0;i < mazeROWS;i++)
+	{
+		for (int j = 0;j < mazeCOLS;j++)
+		{
+			if (maze[i][j] == '.')
+			{
+				pelletsLeft++;
+			}
+			if (maze[i][j] == 'o')
+			{
+				pelletsLeft++;
+			}
+		}
+	}
+}
+
+void saveGame()
+{
+	ofstream file("savegame.txt");
+	file << score << " " << lives << endl;
+	file << playerRow << " " << playerCol << endl;
+	for (int g = 0;g < 4;g++) {
+		file << ghostRow[g] << " " << ghostCol[g] << " ";
+	}
+	file << endl;
+	for (int i = 0;i < mazeROWS;i++)
+	{
+		for (int j = 0;j < mazeCOLS;j++)
+		{
+			file << maze[i][j];
+		}
+		file << endl;
+	}
 }
 
 void clearSaveFile()
