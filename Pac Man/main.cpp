@@ -87,6 +87,7 @@ void moveGhosts();
 void activateBlueMode();
 void updateBlueTimer();
 void sendGhostHome(int g);
+bool checkCollisions();
 void loseLife();
 void endGame(bool won);
 void resetPositions();
@@ -411,8 +412,25 @@ void drawGhosts(RenderWindow& window)
 
 void updateGame()
 {
+	prevPlayerRow = playerRow;
+	prevPlayerCol = playerCol;
+
+	for (int g = 0; g < NUM_GHOSTS; g++)
+	{
+		prevGhostRow[g] = ghostRow[g];
+		prevGhostCol[g] = ghostCol[g];
+	}
 	movePlayer();
+	if (gameState != PLAYING)
+		return;
+
+	if (checkCollisions())
+		return;
 	moveGhosts();
+	if (checkCollisions())
+		return;
+
+	updateBlueTimer();
 }
 
 void resetPositions()
@@ -597,6 +615,34 @@ void loseLife()
 		endGame(false);
 	else
 		resetPositions();
+}
+bool checkCollisions()
+{
+	for (int g = 0; g < NUM_GHOSTS; g++)
+	{
+
+		bool sameCell = (playerRow == ghostRow[g] && playerCol == ghostCol[g]);
+		bool swapped = (playerRow == prevGhostRow[g] && playerCol == prevGhostCol[g]
+			&& ghostRow[g] == prevPlayerRow && ghostCol[g] == prevPlayerCol);
+
+		if (!sameCell && !swapped)
+			continue;
+
+		if (ghostBlue[g])
+		{
+			score += POINTS_GHOST;
+			sendGhostHome(g);
+		}
+		else
+		{
+			loseLife();
+			return true;
+
+
+
+		}
+	}
+	return false;
 }
 
 void drawGameOverScreen(RenderWindow& window)
