@@ -68,6 +68,7 @@ void drawText(RenderWindow& window, const string& str, int size,
 void drawGhosts(RenderWindow& window);
 void drawHUD(RenderWindow& window);
 void drawMenu(RenderWindow& window);
+void drawGameOverScreen(RenderWindow& window);
 void countPellets();
 void saveGame();
 void clearSaveFile();
@@ -86,6 +87,7 @@ void moveGhosts();
 void activateBlueMode();
 void updateBlueTimer();
 void sendGhostHome(int g);
+void loseLife();
 void endGame(bool won);
 void resetPositions();
 void startNewGame();
@@ -586,6 +588,32 @@ void handleGameOverKey(Keyboard::Key code)
 	}
 }
 
+void loseLife()
+{
+	cout << "Lives BEFORE: " << lives << endl;
+	lives--;
+	cout << "Lives AFTER: " << lives << endl;
+	if (lives == 0)
+		endGame(false);
+	else
+		resetPositions();
+}
+
+void drawGameOverScreen(RenderWindow& window)
+{
+	drawHUD(window);
+	if (playerWon == true)
+	{
+		drawText(window, "YOU WIN", 40, 170, 200, Color::Yellow);
+	}
+	else
+	{
+		drawText(window, "GAME OVER", 40, 150, 200, Color::Red);
+	}
+	drawText(window, "FINAL SCORE: " + to_string(score),
+		24, 150, 280, Color::White);
+	drawText(window, "Press Enter", 20, 200, 350, Color::White);
+}
 
 int main()
 {
