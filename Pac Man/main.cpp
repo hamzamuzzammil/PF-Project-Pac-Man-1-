@@ -90,10 +90,13 @@ void sendGhostHome(int g);
 bool checkCollisions();
 void loseLife();
 void endGame(bool won);
+void loseLife();
 void resetPositions();
 void startNewGame();
 void handleMenuKey(RenderWindow& window, Keyboard::Key code);
 void handleGameOverKey(Keyboard::Key code);
+void drawGameOverScreen(RenderWindow& window);	
+
 
 
 //FUNCTION DEFINITIONS
@@ -262,6 +265,33 @@ void countPellets()
 	}
 }
 
+void loseLife()
+{
+	cout << "Lives BEFORE: " << lives << endl;
+	lives--;
+	cout << "Lives AFTER: " << lives << endl;
+	if (lives == 0)
+		endGame(false);
+	else
+		resetPositions();
+}
+
+void drawGameOverScreen(RenderWindow& window)
+{
+	drawHUD(window);
+	if (playerWon == true)
+	{
+		drawText(window, "YOU WIN", 40, 170, 200, Color::Yellow);
+	}
+	else
+	{
+		drawText(window, "GAME OVER", 40, 150, 200, Color::Red);
+	}
+	drawText(window, "FINAL SCORE: " + to_string(score),
+		24, 150, 280, Color::White);
+	drawText(window, "Press Enter", 20, 200, 350, Color::White);
+}
+
 void saveGame()
 {
 	ofstream file("savegame.txt");
@@ -334,7 +364,16 @@ void handleinput(RenderWindow& window)
 		}
 		else if (const auto* key = event->getIf<Event::KeyPressed>())
 		{
-
+			if (gameState == MENU)
+			{
+				handleMenuKey(window, key->code);
+				continue;
+			}
+			if (gameState == GAME_OVER)
+			{
+				handleGameOverKey(key->code);
+				continue;
+			}
 			if (key->code == Keyboard::Key::Up || key->code == Keyboard::Key::W)
 			{
 				keyDir = UP;
@@ -685,8 +724,28 @@ int main()
 	while (window.isOpen())
 	{
 		handleinput(window);
-		updateGame();
-		drawGame(window);
+		
+		if (gameState == PLAYING)
+		{
+			updateGame();
+		}
+		if (gameState == GAME_OVER)
+		{
+			window.clear(Color::Black);
+			drawGameOverScreen(window);
+			window.display();
+		}
+		else if (gameState == MENU)
+		{
+			window.clear(Color::Black);
+			drawMenu(window);
+			window.display();
+		}
+		else
+		{
+			drawGame(window);
+		}
 	}
+	
 	return 0;
 }
