@@ -11,7 +11,8 @@
 using namespace std;
 using namespace sf;
 
-//Constants Variables
+
+//GLOBAL VARIABLES AND CONSTANTS
 const int NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
 const float TILE = 30.f;         // one cell is 30 x 30 pixels
 const float HUD = 50.f;
@@ -28,8 +29,6 @@ const int GHOST_SPEED = 10;
 const int BLUE_GHOST_SPEED = 16;
 const int BLUE_TIME = 5 * 60;
 const int INF = 999;
-
-//Globals Variables
 int keyDir = NONE;
 int mazeROWS, mazeCOLS;
 char maze[100][100];
@@ -53,6 +52,32 @@ int prevPlayerRow = 0, prevPlayerCol = 0;
 int prevGhostRow[NUM_GHOSTS], prevGhostCol[NUM_GHOSTS];
 int dist[100][100];
 bool showDistances = false;
+const float WIN_W = 570.f;
+const float WIN_H = 680.f;
+const float PI_F = 3.14159265f;
+const string GAME_TITLE_1 = "NINJA";
+const string GAME_TITLE_2 = "TURTLES";
+const string TEAM_NAME = "NINJA TURTLES";
+const string MEMBER_NAME[3] = { "Rehan Khan", "Hamza Muzzammil", "Faizan Ali" };
+const string MEMBER_ROLL[3] = { "26L-0526", "26L-0527", "26L-0516" };
+const Color NEON(165, 95, 255);
+const Color PINK(255, 65, 175);
+const Color AQUA(70, 220, 255);
+const Color GOLD(255, 205, 70);
+const Color turtleBand[4] = { Color(50, 130, 255), Color(170, 100, 240), Color(255, 150, 30), Color(235, 45, 60) };
+const string turtleName[3] = { "HAMZA MUZZAMMIL", "REHAN KHAN", "FAIZAN ALI"};
+const Color villainBody[4] = { Color(140, 75, 205), Color(245, 120, 178), Color(138, 148, 166), Color(208, 38, 52) };
+int frameCount = 0;
+Font titleFont;
+bool titleFontLoaded = false;
+vector<Vertex> fxVerts;
+vector<Vertex> floorVerts;
+vector<Vertex> wallVerts;
+vector<Vertex> menuBgVerts;
+bool mazeGfxBuilt = false;
+int builtRows = 0, builtCols = 0;
+int lastFaceDir = RIGHT;
+
 
 //Shapes
 RectangleShape wallBlock({ TILE, TILE });
@@ -66,84 +91,44 @@ Font font;
 
 // FUNCTION PROTOTYPES
 bool loadMaze();
-bool canMove(int row, int col, int dir);
+bool checkMove(int row, int col, int dir);
 void movePlayer();
-void drawMaze(RenderWindow& window);
-void drawPlayer(RenderWindow& window);
-void handleinput(RenderWindow& window);
-void updateGame();
-void drawGame(RenderWindow& window);
+void showMaze(RenderWindow& window);
+void showPlayer(RenderWindow& window);
+void getInput(RenderWindow& window);
+void update();
+void showGame(RenderWindow& window);
 void eatPellet();
-int  oppositeDir(int dir);
-int  getOpenDirs(int g, int options[]);
-int  chooseRandomDir(int options[], int count);
-int  chooseChaserDir(int g, int options[], int count);
-void moveOneGhost(int g);
+int getOppDir(int dir);
+int getDirs(int g, int options[]);
+int getRandomDir(int options[], int count);
+int getChaserDir(int g, int options[], int count);
+void moveGhost(int g);
 void moveGhosts();
-void activateBlueMode();
-void updateBlueTimer();
-void sendGhostHome(int g);
-bool checkCollisions();
-void loseLife();
-void endGame(bool won);
-void resetPositions();
-void startNewGame();
-void handleMenuKey(RenderWindow& window, Keyboard::Key code);
-void handlePlayingKey(Keyboard::Key code);
-void handleGameOverKey(Keyboard::Key code);
-void drawText(RenderWindow& window, const string& str, int size,
-	float x, float y, Color color);
-void drawGhosts(RenderWindow& window);
-void drawHUD(RenderWindow& window);
-void drawMenu(RenderWindow& window);
-void drawGameOverScreen(RenderWindow& window);
-void countPellets();
+void startBlueMode();
+void updateBlueTime();
+void ghostGoHome(int g);
+bool checkCollision();
+void lostLife();
+void gameEnd(bool won);
+void resetPos();
+void newGame();
+void menuKey(RenderWindow& window, Keyboard::Key code);
+void playKey(Keyboard::Key code);
+void gameOverKey(Keyboard::Key code);
+void showText(RenderWindow& window, const string& str, int size,
+    float x, float y, Color color);
+void showGhosts(RenderWindow& window);
+void showHUD(RenderWindow& window);
+void showMenu(RenderWindow& window);
+void showGameOver(RenderWindow& window);
+void getPelletCount();
 void saveGame();
 bool loadGame();
-void clearSaveFile();
-void buildDistanceMap();
-int  chooseSmartDir(int g, int options[], int count);
-void drawDistanceMap(RenderWindow& window);
-
-void drawText(RenderWindow& window, const string& str, int size,
-	float x, float y, Color color)
-{
-	Text text(font, str, size);
-	text.setFillColor(color);
-	text.setPosition({ x, y });
-	window.draw(text);
-}
-const float WIN_W = 570.f;
-const float WIN_H = 680.f;
-const float PI_F = 3.14159265f;
-
-const string GAME_TITLE_1 = "NINJA";
-const string GAME_TITLE_2 = "TURTLES";
-const string TEAM_NAME = "NINJA TURTLES";
-const string MEMBER_NAME[3] = { "Rehan Khan", "Hamza Muzzammil", "Faizan Ali" };
-const string MEMBER_ROLL[3] = { "26L-0526", "26L-0527", "26L-0516" };
-
-const Color NEON(165, 95, 255);
-const Color PINK(255, 65, 175);
-const Color AQUA(70, 220, 255);
-const Color GOLD(255, 205, 70);
-const Color turtleBand[4] = {
-    Color(50, 130, 255), Color(170, 100, 240), Color(255, 150, 30), Color(235, 45, 60) };
-const string turtleName[4] = { "LEONARDO", "DONATELLO", "MICHELANGELO", "RAPHAEL" };
-const Color villainBody[4] = {
-    Color(140, 75, 205), Color(245, 120, 178), Color(138, 148, 166), Color(208, 38, 52) };
-
-int frameCount = 0;
-Font titleFont;
-bool titleFontLoaded = false;
-vector<Vertex> fxVerts;
-vector<Vertex> floorVerts;
-vector<Vertex> wallVerts;
-vector<Vertex> menuBgVerts;
-bool mazeGfxBuilt = false;
-int builtRows = 0, builtCols = 0;
-int lastFaceDir = RIGHT;
-
+void clearSave();
+void makeDistanceMap();
+int getSmartDir(int g, int options[], int count);
+void showDistanceMap(RenderWindow& window);
 
 Color rgba(int r, int g, int b, int a = 255)
 {
@@ -164,6 +149,8 @@ Color mixColor(Color a, Color b, float t)
     return rgba((int)(a.r + (b.r - a.r) * t), (int)(a.g + (b.g - a.g) * t),
         (int)(a.b + (b.b - a.b) * t), (int)(a.a + (b.a - a.a) * t));
 }
+
+//FUNCTION DEFINITIONS
 
 unsigned int hashInt(int a, int b = 0, int c = 0)
 {
@@ -190,6 +177,16 @@ void pushVertex(vector<Vertex>& v, float x, float y, Color c)
     p.position = Vector2f(x, y);
     p.color = c;
     v.push_back(p);
+}
+
+
+void showText(RenderWindow& window, const string& str, int size,
+    float x, float y, Color color)
+{
+    Text text(font, str, size);
+    text.setFillColor(color);
+    text.setPosition({ x, y });
+    window.draw(text);
 }
 
 void addTri(vector<Vertex>& v, float x1, float y1, float x2, float y2, float x3, float y3, Color c)
@@ -582,8 +579,7 @@ void drawNeonBackdrop(RenderWindow& window)
     fxVerts.clear();
 }
 
-
-void drawMaze(RenderWindow& window)
+void showMaze(RenderWindow& window)
 {
     if (!mazeGfxBuilt || builtRows != mazeROWS || builtCols != mazeCOLS)
         buildMazeGraphics();
@@ -607,7 +603,7 @@ void drawMaze(RenderWindow& window)
     fxVerts.clear();
 }
 
-void drawPlayer(RenderWindow& window)
+void showPlayer(RenderWindow& window)
 {
     if (playerDir != NONE) lastFaceDir = playerDir;
     float cx = playerCol * TILE + TILE / 2.f;
@@ -620,7 +616,7 @@ void drawPlayer(RenderWindow& window)
     fxVerts.clear();
 }
 
-void drawGhosts(RenderWindow& window)
+void showGhosts(RenderWindow& window)
 {
     fxVerts.clear();
     for (int g = 0; g < NUM_GHOSTS; g++)
@@ -636,7 +632,7 @@ void drawGhosts(RenderWindow& window)
     fxVerts.clear();
 }
 
-void drawHUD(RenderWindow& window)
+void showHUD(RenderWindow& window)
 {
     fxVerts.clear();
     addQuadGrad(fxVerts, 0.f, 0.f, WIN_W, HUD, rgba(34, 16, 82), rgba(12, 6, 34));
@@ -649,7 +645,7 @@ void drawHUD(RenderWindow& window)
     drawVerts(window, fxVerts);
     fxVerts.clear();
 
-    drawText(window, "SCORE", 13, 14, 3, AQUA);
+    showText(window, "SCORE", 13, 14, 3, AQUA);
     drawStyledText(window, to_string(score), 26, 14, 14, GOLD, Color::Black, 2.f, false, true);
 
     drawStyledText(window, TEAM_NAME, 21, WIN_W / 2.f - 15.f, 1, Color::White, Color(90, 20, 90), 2.f, true, true);
@@ -657,10 +653,10 @@ void drawHUD(RenderWindow& window)
         drawStyledText(window, turtleName[turtleIndexForLives(lives)], 12, WIN_W / 2.f - 15.f, 29,
             turtleBand[turtleIndexForLives(lives)], Color::Black, 1.5f, true, true);
 
-    drawText(window, "LIVES", 14, 405, 16, AQUA);
+    showText(window, "LIVES", 14, 405, 16, AQUA);
 }
 
-void drawMenu(RenderWindow& window)
+void showMenu(RenderWindow& window)
 {
     drawNeonBackdrop(window);
 
@@ -713,7 +709,7 @@ void drawMenu(RenderWindow& window)
         drawStyledText(window, "No saved game", 22, WIN_W / 2.f, 576.f, Color(255, 90, 110), Color::Black, 2.f, true, true);
 }
 
-void drawGameOverScreen(RenderWindow& window)
+void showGameOver(RenderWindow& window)
 {
     drawNeonBackdrop(window);
 
@@ -745,7 +741,7 @@ void drawGameOverScreen(RenderWindow& window)
     }
     drawVerts(window, fxVerts);
     fxVerts.clear();
-    drawHUD(window);
+    showHUD(window);
 
     if (playerWon == true)
     {
@@ -765,11 +761,12 @@ void drawGameOverScreen(RenderWindow& window)
         drawStyledText(window, "Press Enter", 24, WIN_W / 2.f, 490.f, Color::White, PINK, 3.f, true, true);
 }
 
-void drawDistanceMap(RenderWindow& window)
+void showDistanceMap(RenderWindow& window)
 {
+
 }
 
-void drawGame(RenderWindow& window)
+void showGame(RenderWindow& window)
 {
     window.clear(Color::Black);
     frameCount++;
@@ -777,179 +774,171 @@ void drawGame(RenderWindow& window)
     switch (gameState)
     {
     case PLAYING:
-        drawMaze(window);
-        drawGhosts(window);
-        drawPlayer(window);
-        drawHUD(window);
+        showMaze(window);
+        showGhosts(window);
+        showPlayer(window);
+        showHUD(window);
         break;
 
     case MENU:
-        drawMenu(window);
+        showMenu(window);
         break;
 
     case GAME_OVER:
-        drawGameOverScreen(window);
+        showGameOver(window);
         break;
     }
 
     window.display();
 }
 
-
-
-
-
-//FUNCTION DEFINITIONS
 bool loadMaze() {
-	ifstream file("maze.txt");
-	if (!file)
-	{
-		cout << "maze.txt not Found" << endl;
-		return false;
-	}
-	int ghostCount = 0;
-	file >> mazeROWS >> mazeCOLS;
-	pelletsLeft = 0;
-	for (int r = 0; r < mazeROWS; r++)
-	{
-		for (int c = 0; c < mazeCOLS; c++)
-		{
-			file >> maze[r][c];
+    ifstream file("maze.txt");
+    if (!file)
+    {
+        cout << "maze.txt not Found" << endl;
+        return false;
+    }
+    int ghostCount = 0;
+    file >> mazeROWS >> mazeCOLS;
+    pelletsLeft = 0;
+    for (int r = 0; r < mazeROWS; r++)
+    {
+        for (int c = 0; c < mazeCOLS; c++)
+        {
+            file >> maze[r][c];
 
-			if (maze[r][c] == 'P')
-			{
-				playerStartRow = r;
-				playerStartCol = c;
-				maze[r][c] = '-';
-			}
-			else if (maze[r][c] == 'G' && ghostCount < NUM_GHOSTS)
-			{
-				ghostStartRow[ghostCount] = r;
-				ghostStartCol[ghostCount] = c;
-				ghostCount++;
-				maze[r][c] = '-';
-			}
-			else if (maze[r][c] == '.' || maze[r][c] == 'o')
-			{
-				pelletsLeft++;
-			}
-		}
-	}
+            if (maze[r][c] == 'P')
+            {
+                playerStartRow = r;
+                playerStartCol = c;
+                maze[r][c] = '-';
+            }
+            else if (maze[r][c] == 'G' && ghostCount < NUM_GHOSTS)
+            {
+                ghostStartRow[ghostCount] = r;
+                ghostStartCol[ghostCount] = c;
+                ghostCount++;
+                maze[r][c] = '-';
+            }
+            else if (maze[r][c] == '.' || maze[r][c] == 'o')
+            {
+                pelletsLeft++;
+            }
+        }
+    }
 
 
-	return true;
+    return true;
 }
 
-bool canMove(int row, int col, int dir)
+bool checkMove(int row, int col, int dir)
 {
-	if (dir == UP) row--;
-	else if (dir == DOWN) row++;
-	else if (dir == LEFT) col--;
-	else if (dir == RIGHT) col++;
-	else return false;
-	if (row < 0 || row >= mazeROWS || col < 0 || col >= mazeCOLS)
-		return false;
-	return maze[row][col] != '#';
+    if (dir == UP) row--;
+    else if (dir == DOWN) row++;
+    else if (dir == LEFT) col--;
+    else if (dir == RIGHT) col++;
+    else return false;
+    if (row < 0 || row >= mazeROWS || col < 0 || col >= mazeCOLS)
+        return false;
+    return maze[row][col] != '#';
 
 }
 
-
-
-int oppositeDir(int dir)
+int getOppDir(int dir)
 {
-	if (dir == 1)
-		return 2;
-	else if (dir == 2)
-		return 1;
-	else if (dir == 3)
-		return 4;
-	else if (dir == 4)
-		return 3;
-	else
-		return 0;
+    if (dir == 1)
+        return 2;
+    else if (dir == 2)
+        return 1;
+    else if (dir == 3)
+        return 4;
+    else if (dir == 4)
+        return 3;
+    else
+        return 0;
 }
 
-int getOpenDirs(int g, int options[])
+int getDirs(int g, int options[])
 {
-	int order[4] = { UP, LEFT, DOWN, RIGHT };
-	int count = 0;
-	for (int i = 0; i < 4; i++)
-	{
-		int d = order[i];
-		if (canMove(ghostRow[g], ghostCol[g], d) && d != oppositeDir(ghostDir[g]))
-			options[count++] = d;
-	}
-	if (count == 0)
-	{
-		int back = oppositeDir(ghostDir[g]);
-		if (canMove(ghostRow[g], ghostCol[g], back))
-			options[count++] = back;
-	}
-	return count;
+    int order[4] = { UP, LEFT, DOWN, RIGHT };
+    int count = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        int d = order[i];
+        if (checkMove(ghostRow[g], ghostCol[g], d) && d != getOppDir(ghostDir[g]))
+            options[count++] = d;
+    }
+    if (count == 0)
+    {
+        int back = getOppDir(ghostDir[g]);
+        if (checkMove(ghostRow[g], ghostCol[g], back))
+            options[count++] = back;
+    }
+    return count;
 }
 
-int chooseRandomDir(int options[], int count)
+int getRandomDir(int options[], int count)
 {
-	int index = rand() % count;
-	return options[index];
+    int index = rand() % count;
+    return options[index];
 
 }
 
-
-void countPellets()
+void getPelletCount()
 {
-	pelletsLeft = 0;
-	for (int i = 0;i < mazeROWS;i++)
-	{
-		for (int j = 0;j < mazeCOLS;j++)
-		{
-			if (maze[i][j] == '.')
-			{
-				pelletsLeft++;
-			}
-			if (maze[i][j] == 'o')
-			{
-				pelletsLeft++;
-			}
-		}
-	}
+    pelletsLeft = 0;
+    for (int i = 0;i < mazeROWS;i++)
+    {
+        for (int j = 0;j < mazeCOLS;j++)
+        {
+            if (maze[i][j] == '.')
+            {
+                pelletsLeft++;
+            }
+            if (maze[i][j] == 'o')
+            {
+                pelletsLeft++;
+            }
+        }
+    }
 }
 
-void loseLife()
+void lostLife()
 {
-	cout << "Lives BEFORE: " << lives << endl;
-	lives--;
-	cout << "Lives AFTER: " << lives << endl;
-	if (lives == 0)
-		endGame(false);
-	else
-		resetPositions();
+    cout << "Lives BEFORE: " << lives << endl;
+    lives--;
+    cout << "Lives AFTER: " << lives << endl;
+    if (lives == 0)
+        gameEnd(false);
+    else
+        resetPos();
 }
-
 
 void saveGame()
 {
-	ofstream file("savegame.txt");
-	file << score << " " << lives << endl;
-	file << playerRow << " " << playerCol << endl;
-	for (int g = 0;g < 4;g++) {
-		file << ghostRow[g] << " " << ghostCol[g] << " ";
-	}
-	file << endl;
-	for (int i = 0;i < mazeROWS;i++)
-	{
-		for (int j = 0;j < mazeCOLS;j++)
-		{
-			file << maze[i][j];
-		}
-		file << endl;
-	}
+    ofstream file("savegame.txt");
+    file << score << " " << lives << endl;
+    file << playerRow << " " << playerCol << endl;
+    for (int g = 0;g < 4;g++) {
+        file << ghostRow[g] << " " << ghostCol[g] << " ";
+    }
+    file << endl;
+    for (int i = 0;i < mazeROWS;i++)
+    {
+        for (int j = 0;j < mazeCOLS;j++)
+        {
+            file << maze[i][j];
+        }
+        file << endl;
+    }
 }
 
-void clearSaveFile()
+void clearSave()
 {
-	ofstream file("savegame.txt");
+    ofstream file("savegame.txt");
 }
+
 bool loadGame()
 {
     ifstream file("savegame.txt");
@@ -978,7 +967,7 @@ bool loadGame()
         }
     }
 
-    countPellets();
+    getPelletCount();
 
     for (int g = 0; g < NUM_GHOSTS; g++)
     {
@@ -1005,43 +994,41 @@ bool loadGame()
     return true;
 }
 
-void buildDistanceMap()
+void makeDistanceMap()
 {
 }
 
-int chooseSmartDir(int g, int options[], int count)
+int getSmartDir(int g, int options[], int count)
 {
     return NONE;
 }
 
-
-
 void movePlayer()
 {
-	playerTimer++;
-	if (playerTimer < PLAYER_SPEED)
-		return;
-	playerTimer = 0;
+    playerTimer++;
+    if (playerTimer < PLAYER_SPEED)
+        return;
+    playerTimer = 0;
 
-	if (canMove(playerRow, playerCol, keyDir))
-		playerDir = keyDir;
+    if (checkMove(playerRow, playerCol, keyDir))
+        playerDir = keyDir;
 
-	if (canMove(playerRow, playerCol, playerDir))
-	{
-		if (playerDir == UP) playerRow--;
-		else if (playerDir == DOWN) playerRow++;
-		else if (playerDir == LEFT) playerCol--;
-		else if (playerDir == RIGHT) playerCol++;
-		eatPellet();
+    if (checkMove(playerRow, playerCol, playerDir))
+    {
+        if (playerDir == UP) playerRow--;
+        else if (playerDir == DOWN) playerRow++;
+        else if (playerDir == LEFT) playerCol--;
+        else if (playerDir == RIGHT) playerCol++;
+        eatPellet();
 
-	}
-	else
-	{
-		playerDir = NONE;     // hit a wall, stop
-	}
+    }
+    else
+    {
+        playerDir = NONE;     // hit a wall, stop
+    }
 }
 
-void handlePlayingKey(Keyboard::Key code)
+void playKey(Keyboard::Key code)
 {
     if (code == Keyboard::Key::Up || code == Keyboard::Key::W)
         keyDir = UP;
@@ -1062,7 +1049,7 @@ void handlePlayingKey(Keyboard::Key code)
     }
 }
 
-void handleinput(RenderWindow& window)
+void getInput(RenderWindow& window)
 {
     while (const optional event = window.pollEvent())
     {
@@ -1075,54 +1062,54 @@ void handleinput(RenderWindow& window)
             switch (gameState)
             {
             case MENU:
-                handleMenuKey(window, key->code);
+                menuKey(window, key->code);
                 break;
             case PLAYING:
-                handlePlayingKey(key->code);
+                playKey(key->code);
                 break;
             case GAME_OVER:
-                handleGameOverKey(key->code);
+                gameOverKey(key->code);
                 break;
             }
         }
     }
 }
-int chooseChaserDir(int g, int options[], int count)
+int getChaserDir(int g, int options[], int count)
 {
-	int smallest = 0;
-	int newrow = ghostRow[g], newcol = ghostCol[g], nextnewrow = ghostRow[g], nextnewcol = ghostCol[g];
-	if (options[smallest] == UP) newrow--;
-	else if (options[smallest] == DOWN) newrow++;
-	else if (options[smallest] == LEFT) newcol--;
-	else if (options[smallest] == RIGHT) newcol++;
-	for (int i = 1; i < count; i++)
-	{
-		nextnewrow = ghostRow[g];
-		nextnewcol = ghostCol[g];
-		if (options[i] == UP) nextnewrow--;
-		else if (options[i] == DOWN) nextnewrow++;
-		else if (options[i] == LEFT) nextnewcol--;
-		else if (options[i] == RIGHT) nextnewcol++;
-		if ((abs(newrow - playerRow) + abs(newcol - playerCol)) > (abs(nextnewrow - playerRow) + abs(nextnewcol - playerCol)))
-		{
-			smallest = i;
-			newrow = nextnewrow;
-			newcol = nextnewcol;
-		}
-	}
-	return options[smallest];
+    int smallest = 0;
+    int newrow = ghostRow[g], newcol = ghostCol[g], nextnewrow = ghostRow[g], nextnewcol = ghostCol[g];
+    if (options[smallest] == UP) newrow--;
+    else if (options[smallest] == DOWN) newrow++;
+    else if (options[smallest] == LEFT) newcol--;
+    else if (options[smallest] == RIGHT) newcol++;
+    for (int i = 1; i < count; i++)
+    {
+        nextnewrow = ghostRow[g];
+        nextnewcol = ghostCol[g];
+        if (options[i] == UP) nextnewrow--;
+        else if (options[i] == DOWN) nextnewrow++;
+        else if (options[i] == LEFT) nextnewcol--;
+        else if (options[i] == RIGHT) nextnewcol++;
+        if ((abs(newrow - playerRow) + abs(newcol - playerCol)) > (abs(nextnewrow - playerRow) + abs(nextnewcol - playerCol)))
+        {
+            smallest = i;
+            newrow = nextnewrow;
+            newcol = nextnewcol;
+        }
+    }
+    return options[smallest];
 }
 
-void endGame(bool won)
+void gameEnd(bool won)
 {
-	playerWon = won;
-	gameState = GAME_OVER;
-	clearSaveFile();
+    playerWon = won;
+    gameState = GAME_OVER;
+    clearSave();
 }
 
 
 
-void updateGame()
+void update()
 {
     switch (gameState)
     {
@@ -1142,15 +1129,15 @@ void updateGame()
         if (gameState != PLAYING)
             return;
 
-        if (checkCollisions())
+        if (checkCollision())
             return;
 
         moveGhosts();
 
-        if (checkCollisions())
+        if (checkCollision())
             return;
 
-        updateBlueTimer();
+        updateBlueTime();
         break;
     }
 
@@ -1162,128 +1149,128 @@ void updateGame()
 
 
 
-void resetPositions()
+void resetPos()
 {
-	blueTimer = 0;
-	playerRow = playerStartRow;
-	playerCol = playerStartCol;
-	playerDir = NONE;
-	keyDir = NONE;
-	playerTimer = 0;
-	for (int i = 0; i < NUM_GHOSTS; i++)
-	{
-		ghostRow[i] = ghostStartRow[i];
-		ghostCol[i] = ghostStartCol[i];
-		ghostDir[i] = NONE;
-		ghostTimer[i] = 0;
-		ghostBlue[i] = false;
-		prevGhostRow[i] = ghostRow[i];
-		prevGhostCol[i] = ghostCol[i];
-	}
-	prevPlayerRow = playerRow;
-	prevPlayerCol = playerCol;
+    blueTimer = 0;
+    playerRow = playerStartRow;
+    playerCol = playerStartCol;
+    playerDir = NONE;
+    keyDir = NONE;
+    playerTimer = 0;
+    for (int i = 0; i < NUM_GHOSTS; i++)
+    {
+        ghostRow[i] = ghostStartRow[i];
+        ghostCol[i] = ghostStartCol[i];
+        ghostDir[i] = NONE;
+        ghostTimer[i] = 0;
+        ghostBlue[i] = false;
+        prevGhostRow[i] = ghostRow[i];
+        prevGhostCol[i] = ghostCol[i];
+    }
+    prevPlayerRow = playerRow;
+    prevPlayerCol = playerCol;
 }
 
-void startNewGame()
+void newGame()
 {
-	if (!loadMaze())
-	{
-		cout << "Could not load maze!" << endl;
-		return;
-	}
-	score = 0;
-	lives = START_LIVES;
-	playerWon = false;
-	keyDir = NONE;
-	resetPositions();
-	gameState = PLAYING;
+    if (!loadMaze())
+    {
+        cout << "Could not load maze!" << endl;
+        return;
+    }
+    score = 0;
+    lives = START_LIVES;
+    playerWon = false;
+    keyDir = NONE;
+    resetPos();
+    gameState = PLAYING;
 }
-void activateBlueMode()
+void startBlueMode()
 {
-	blueTimer = BLUE_TIME;
-	for (int i = 0;i < NUM_GHOSTS;i++)
-		ghostBlue[i] = 1;
+    blueTimer = BLUE_TIME;
+    for (int i = 0;i < NUM_GHOSTS;i++)
+        ghostBlue[i] = 1;
 }
-void updateBlueTimer()
+void updateBlueTime()
 {
-	if (blueTimer > 0)
-		blueTimer--;
-	else if (blueTimer == 0)
-		for (int i = 0;i < NUM_GHOSTS;i++)
-			ghostBlue[i] = 0;
+    if (blueTimer > 0)
+        blueTimer--;
+    else if (blueTimer == 0)
+        for (int i = 0;i < NUM_GHOSTS;i++)
+            ghostBlue[i] = 0;
 }
-void sendGhostHome(int g)
+void ghostGoHome(int g)
 {
-	ghostRow[g] = ghostStartRow[g];
-	ghostCol[g] = ghostStartCol[g];
-	prevGhostRow[g] = ghostRow[g];
-	prevGhostCol[g] = ghostCol[g];
-	ghostBlue[g] = false;
-	ghostDir[g] = NONE;
-	ghostTimer[g] = 0;
+    ghostRow[g] = ghostStartRow[g];
+    ghostCol[g] = ghostStartCol[g];
+    prevGhostRow[g] = ghostRow[g];
+    prevGhostCol[g] = ghostCol[g];
+    ghostBlue[g] = false;
+    ghostDir[g] = NONE;
+    ghostTimer[g] = 0;
 
 }
-void moveOneGhost(int g)
+void moveGhost(int g)
 {
-	int options[4], count = getOpenDirs(g, options);
-	if (count == 0)
-		return;
-	if (ghostBlue[g] || g == 1 || g == 3)
-		ghostDir[g] = chooseRandomDir(options, count);
-	else
-		ghostDir[g] = chooseChaserDir(g, options, count);
-	if (ghostDir[g] == 1)
-		ghostRow[g]--;
-	else if (ghostDir[g] == 2)
-		ghostRow[g]++;
-	else if (ghostDir[g] == 3)
-		ghostCol[g]--;
-	else if (ghostDir[g] == 4)
-		ghostCol[g]++;
+    int options[4], count = getDirs(g, options);
+    if (count == 0)
+        return;
+    if (ghostBlue[g] || g == 1 || g == 3)
+        ghostDir[g] = getRandomDir(options, count);
+    else
+        ghostDir[g] = getChaserDir(g, options, count);
+    if (ghostDir[g] == 1)
+        ghostRow[g]--;
+    else if (ghostDir[g] == 2)
+        ghostRow[g]++;
+    else if (ghostDir[g] == 3)
+        ghostCol[g]--;
+    else if (ghostDir[g] == 4)
+        ghostCol[g]++;
 
 }
 void moveGhosts()
 {
-	int speed;
-	for (int g = 0; g < NUM_GHOSTS; g++)
-	{
-		ghostTimer[g]++;
-		if (ghostBlue[g])
-			speed = BLUE_GHOST_SPEED;
-		else
-			speed = GHOST_SPEED;
-		if (ghostTimer[g] >= speed)
-		{
-			ghostTimer[g] = 0;
-			moveOneGhost(g);
-		}
+    int speed;
+    for (int g = 0; g < NUM_GHOSTS; g++)
+    {
+        ghostTimer[g]++;
+        if (ghostBlue[g])
+            speed = BLUE_GHOST_SPEED;
+        else
+            speed = GHOST_SPEED;
+        if (ghostTimer[g] >= speed)
+        {
+            ghostTimer[g] = 0;
+            moveGhost(g);
+        }
 
-	}
+    }
 }
 
 
 void eatPellet() {
-	if (maze[playerRow][playerCol] == '.') {
-		score += 10;
-		pelletsLeft--;
-		maze[playerRow][playerCol] = '-';
-		if (pelletsLeft == 0) {
-			endGame(true);
-		}
-	}
-	if (maze[playerRow][playerCol] == 'o') {
-		score += 50;
-		pelletsLeft--;
-		maze[playerRow][playerCol] = '-';
-		activateBlueMode();
-		if (pelletsLeft == 0) {
-			endGame(true);
-		}
-	}
+    if (maze[playerRow][playerCol] == '.') {
+        score += 10;
+        pelletsLeft--;
+        maze[playerRow][playerCol] = '-';
+        if (pelletsLeft == 0) {
+            gameEnd(true);
+        }
+    }
+    if (maze[playerRow][playerCol] == 'o') {
+        score += 50;
+        pelletsLeft--;
+        maze[playerRow][playerCol] = '-';
+        startBlueMode();
+        if (pelletsLeft == 0) {
+            gameEnd(true);
+        }
+    }
 }
 
 
-void handleMenuKey(RenderWindow& window, Keyboard::Key code)
+void menuKey(RenderWindow& window, Keyboard::Key code)
 {
     if (code == Keyboard::Key::Down || code == Keyboard::Key::S)
     {
@@ -1301,7 +1288,7 @@ void handleMenuKey(RenderWindow& window, Keyboard::Key code)
     {
         if (menuChoice == MENU_NEW)
         {
-            startNewGame();
+            newGame();
         }
         else if (menuChoice == MENU_CONTINUE)
         {
@@ -1317,47 +1304,46 @@ void handleMenuKey(RenderWindow& window, Keyboard::Key code)
     }
 }
 
-void handleGameOverKey(Keyboard::Key code)
+void gameOverKey(Keyboard::Key code)
 {
-	if (code == Keyboard::Key::Enter)
-	{
-		gameState = MENU;
-		menuChoice = MENU_NEW;
-	}
+    if (code == Keyboard::Key::Enter)
+    {
+        gameState = MENU;
+        menuChoice = MENU_NEW;
+    }
 }
 
-bool checkCollisions()
+bool checkCollision()
 {
-	for (int g = 0; g < NUM_GHOSTS; g++)
-	{
+    for (int g = 0; g < NUM_GHOSTS; g++)
+    {
 
-		bool sameCell = (playerRow == ghostRow[g] && playerCol == ghostCol[g]);
-		bool swapped = (playerRow == prevGhostRow[g] && playerCol == prevGhostCol[g]
-			&& ghostRow[g] == prevPlayerRow && ghostCol[g] == prevPlayerCol);
+        bool sameCell = (playerRow == ghostRow[g] && playerCol == ghostCol[g]);
+        bool swapped = (playerRow == prevGhostRow[g] && playerCol == prevGhostCol[g]
+            && ghostRow[g] == prevPlayerRow && ghostCol[g] == prevPlayerCol);
 
-		if (!sameCell && !swapped)
-			continue;
+        if (!sameCell && !swapped)
+            continue;
 
-		if (ghostBlue[g])
-		{
-			score += POINTS_GHOST;
-			sendGhostHome(g);
-		}
-		else
-		{
-			loseLife();
-			return true;
+        if (ghostBlue[g])
+        {
+            score += POINTS_GHOST;
+            ghostGoHome(g);
+        }
+        else
+        {
+            lostLife();
+            return true;
 
 
 
-		}
-	}
-	return false;
+        }
+    }
+    return false;
 }
 int main()
 {
     srand((unsigned int)time(0));
-
     ContextSettings settings;
     settings.antiAliasingLevel = 4;
     RenderWindow window(VideoMode({ 570, 680 }), "NINJA TURTLES - Pac-Man",
@@ -1365,13 +1351,12 @@ int main()
     window.setFramerateLimit(60);
 
     bool mazeLoaded = loadMaze();
-    resetPositions();
+    resetPos();
 
     ghostColor[0] = Color::Red;
     ghostColor[1] = Color(255, 184, 255);
     ghostColor[2] = Color::Cyan;
     ghostColor[3] = Color(255, 165, 0);
-
     wallBlock.setFillColor(Color(33, 33, 222));
     pellet.setFillColor(Color(255, 232, 200));
     powerPellet.setFillColor(Color(255, 232, 200));
@@ -1412,11 +1397,11 @@ int main()
 
     while (window.isOpen())
     {
-        handleinput(window);
+        getInput(window);
         if (gameState == PLAYING)
-            updateGame();
+            update();
 
-        drawGame(window);
+        showGame(window);
     }
     return 0;
 }
