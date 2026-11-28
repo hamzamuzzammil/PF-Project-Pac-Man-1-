@@ -16,9 +16,6 @@ using namespace sf;
 const int NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
 const float TILE = 30.f;         // one cell is 30 x 30 pixels
 const float HUD = 50.f;
-const float PELLET_RADIUS = 3.f;
-const float POWER_RADIUS = 8.f;
-const float PLAYER_RADIUS = 12.f;
 const int PLAYER_SPEED = 8;
 const int NUM_GHOSTS = 4;
 const int MENU = 0, PLAYING = 1, GAME_OVER = 2;
@@ -28,7 +25,6 @@ const int POINTS_PELLET = 10, POINTS_POWER = 50, POINTS_GHOST = 200;
 const int GHOST_SPEED = 10;
 const int BLUE_GHOST_SPEED = 16;
 const int BLUE_TIME = 5 * 60;
-const int INF = 999;
 int keyDir = NONE;
 int mazeROWS, mazeCOLS;
 char maze[100][100];
@@ -50,8 +46,6 @@ bool ghostBlue[NUM_GHOSTS];
 int blueTimer = 0;
 int prevPlayerRow = 0, prevPlayerCol = 0;
 int prevGhostRow[NUM_GHOSTS], prevGhostCol[NUM_GHOSTS];
-int dist[100][100];
-bool showDistances = false;
 const float WIN_W = 570.f;
 const float WIN_H = 680.f;
 const float PI_F = 3.14159265f;
@@ -60,12 +54,11 @@ const string GAME_TITLE_2 = "TURTLES";
 const string TEAM_NAME = "NINJA TURTLES";
 const string MEMBER_NAME[3] = { "Rehan Khan", "Hamza Muzzammil", "Faizan Ali" };
 const string MEMBER_ROLL[3] = { "26L-0526", "26L-0527", "26L-0516" };
-const Color NEON(165, 95, 255);
 const Color PINK(255, 65, 175);
 const Color AQUA(70, 220, 255);
 const Color GOLD(255, 205, 70);
 const Color turtleBand[4] = { Color(50, 130, 255), Color(170, 100, 240), Color(255, 150, 30), Color(235, 45, 60) };
-const string turtleName[3] = { "HAMZA MUZZAMMIL", "REHAN KHAN", "FAIZAN ALI"};
+const string turtleName[3] = { "HAMZA MUZZAMMIL", "REHAN KHAN", "FAIZAN ALI" };
 const Color villainBody[4] = { Color(140, 75, 205), Color(245, 120, 178), Color(138, 148, 166), Color(208, 38, 52) };
 int frameCount = 0;
 Font titleFont;
@@ -79,13 +72,6 @@ int builtRows = 0, builtCols = 0;
 int lastFaceDir = RIGHT;
 
 
-//Shapes
-RectangleShape wallBlock({ TILE, TILE });
-CircleShape pellet(PELLET_RADIUS);
-CircleShape powerPellet(POWER_RADIUS);
-CircleShape playerShape(PLAYER_RADIUS);
-CircleShape ghostShape(PLAYER_RADIUS);
-Color ghostColor[NUM_GHOSTS];
 Font font;
 
 
@@ -126,9 +112,6 @@ void getPelletCount();
 void saveGame();
 bool loadGame();
 void clearSave();
-void makeDistanceMap();
-int getSmartDir(int g, int options[], int count);
-void showDistanceMap(RenderWindow& window);
 
 Color rgba(int r, int g, int b, int a = 255)
 {
@@ -142,12 +125,6 @@ Color shade(Color c, float k)
     if (g > 255) g = 255;
     if (b > 255) b = 255;
     return rgba(r, g, b, c.a);
-}
-
-Color mixColor(Color a, Color b, float t)
-{
-    return rgba((int)(a.r + (b.r - a.r) * t), (int)(a.g + (b.g - a.g) * t),
-        (int)(a.b + (b.b - a.b) * t), (int)(a.a + (b.a - a.a) * t));
 }
 
 //FUNCTION DEFINITIONS
@@ -761,11 +738,6 @@ void showGameOver(RenderWindow& window)
         drawStyledText(window, "Press Enter", 24, WIN_W / 2.f, 490.f, Color::White, PINK, 3.f, true, true);
 }
 
-void showDistanceMap(RenderWindow& window)
-{
-
-}
-
 void showGame(RenderWindow& window)
 {
     window.clear(Color::Black);
@@ -847,16 +819,16 @@ bool checkMove(int row, int col, int dir)
 
 int getOppDir(int dir)
 {
-    if (dir == 1)
-        return 2;
-    else if (dir == 2)
-        return 1;
-    else if (dir == 3)
-        return 4;
-    else if (dir == 4)
-        return 3;
+    if (dir == UP)
+        return DOWN;
+    else if (dir == DOWN)
+        return UP;
+    else if (dir == LEFT)
+        return RIGHT;
+    else if (dir == RIGHT)
+        return LEFT;
     else
-        return 0;
+        return NONE;
 }
 
 int getDirs(int g, int options[])
@@ -906,9 +878,7 @@ void getPelletCount()
 
 void lostLife()
 {
-    cout << "Lives BEFORE: " << lives << endl;
     lives--;
-    cout << "Lives AFTER: " << lives << endl;
     if (lives == 0)
         gameEnd(false);
     else
@@ -920,7 +890,7 @@ void saveGame()
     ofstream file("savegame.txt");
     file << score << " " << lives << endl;
     file << playerRow << " " << playerCol << endl;
-    for (int g = 0;g < 4;g++) {
+    for (int g = 0;g < NUM_GHOSTS;g++) {
         file << ghostRow[g] << " " << ghostCol[g] << " ";
     }
     file << endl;
@@ -952,7 +922,7 @@ bool loadGame()
     if (!(file >> playerRow >> playerCol))
         return false;
 
-    for (int g = 0; g < 4; g++)
+    for (int g = 0; g < NUM_GHOSTS; g++)
     {
         if (!(file >> ghostRow[g] >> ghostCol[g]))
             return false;
@@ -992,15 +962,6 @@ bool loadGame()
     }
 
     return true;
-}
-
-void makeDistanceMap()
-{
-}
-
-int getSmartDir(int g, int options[], int count)
-{
-    return NONE;
 }
 
 void movePlayer()
@@ -1189,7 +1150,7 @@ void startBlueMode()
 {
     blueTimer = BLUE_TIME;
     for (int i = 0;i < NUM_GHOSTS;i++)
-        ghostBlue[i] = 1;
+        ghostBlue[i] = true;
 }
 void updateBlueTime()
 {
@@ -1197,7 +1158,7 @@ void updateBlueTime()
         blueTimer--;
     else if (blueTimer == 0)
         for (int i = 0;i < NUM_GHOSTS;i++)
-            ghostBlue[i] = 0;
+            ghostBlue[i] = false;
 }
 void ghostGoHome(int g)
 {
@@ -1219,13 +1180,13 @@ void moveGhost(int g)
         ghostDir[g] = getRandomDir(options, count);
     else
         ghostDir[g] = getChaserDir(g, options, count);
-    if (ghostDir[g] == 1)
+    if (ghostDir[g] == UP)
         ghostRow[g]--;
-    else if (ghostDir[g] == 2)
+    else if (ghostDir[g] == DOWN)
         ghostRow[g]++;
-    else if (ghostDir[g] == 3)
+    else if (ghostDir[g] == LEFT)
         ghostCol[g]--;
-    else if (ghostDir[g] == 4)
+    else if (ghostDir[g] == RIGHT)
         ghostCol[g]++;
 
 }
@@ -1251,7 +1212,7 @@ void moveGhosts()
 
 void eatPellet() {
     if (maze[playerRow][playerCol] == '.') {
-        score += 10;
+        score += POINTS_PELLET;
         pelletsLeft--;
         maze[playerRow][playerCol] = '-';
         if (pelletsLeft == 0) {
@@ -1259,7 +1220,7 @@ void eatPellet() {
         }
     }
     if (maze[playerRow][playerCol] == 'o') {
-        score += 50;
+        score += POINTS_POWER;
         pelletsLeft--;
         maze[playerRow][playerCol] = '-';
         startBlueMode();
@@ -1346,25 +1307,17 @@ int main()
     srand((unsigned int)time(0));
     ContextSettings settings;
     settings.antiAliasingLevel = 4;
-    RenderWindow window(VideoMode({ 570, 680 }), "NINJA TURTLES - Pac-Man",
+    RenderWindow window(VideoMode({ 570, 680 }), "Pac-Man",
         Style::Titlebar | Style::Close, State::Windowed, settings);
     window.setFramerateLimit(60);
 
     bool mazeLoaded = loadMaze();
     resetPos();
 
-    ghostColor[0] = Color::Red;
-    ghostColor[1] = Color(255, 184, 255);
-    ghostColor[2] = Color::Cyan;
-    ghostColor[3] = Color(255, 165, 0);
-    wallBlock.setFillColor(Color(33, 33, 222));
-    pellet.setFillColor(Color(255, 232, 200));
-    powerPellet.setFillColor(Color(255, 232, 200));
-    playerShape.setFillColor(Color::Yellow);
-
     if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
     {
         cout << "Font could not be loaded!" << endl;
+        return 1;
     }
 
     titleFontLoaded = titleFont.openFromFile("C:/Windows/Fonts/impact.ttf")
