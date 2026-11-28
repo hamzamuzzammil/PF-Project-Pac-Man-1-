@@ -14,7 +14,7 @@ using namespace sf;
 
 //GLOBAL VARIABLES AND CONSTANTS
 const int NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4;
-const float TILE = 30.f;         // one cell is 30 x 30 pixels
+const float TILE = 30.f;
 const float HUD = 50.f;
 const int PLAYER_SPEED = 8;
 const int NUM_GHOSTS = 4;
@@ -70,6 +70,8 @@ vector<Vertex> menuBgVerts;
 bool mazeGfxBuilt = false;
 int builtRows = 0, builtCols = 0;
 int lastFaceDir = RIGHT;
+int dist[100][100];
+bool showDistances = false;
 
 
 Font font;
@@ -112,6 +114,9 @@ void getPelletCount();
 void saveGame();
 bool loadGame();
 void clearSave();
+void buildDistanceMap();
+int chooseSmartDir(int g, int options[], int count);
+void drawDistanceMap(RenderWindow& window);
 
 Color rgba(int r, int g, int b, int a = 255)
 {
@@ -747,6 +752,7 @@ void showGame(RenderWindow& window)
     {
     case PLAYING:
         showMaze(window);
+        drawDistanceMap(window);
         showGhosts(window);
         showPlayer(window);
         showHUD(window);
@@ -961,6 +967,8 @@ bool loadGame()
         prevGhostCol[g] = ghostCol[g];
     }
 
+    buildDistanceMap();
+
     return true;
 }
 
@@ -981,11 +989,11 @@ void movePlayer()
         else if (playerDir == LEFT) playerCol--;
         else if (playerDir == RIGHT) playerCol++;
         eatPellet();
-
+        buildDistanceMap();
     }
     else
     {
-        playerDir = NONE;     // hit a wall, stop
+        playerDir = NONE;
     }
 }
 
@@ -999,6 +1007,8 @@ void playKey(Keyboard::Key code)
         keyDir = LEFT;
     else if (code == Keyboard::Key::Right || code == Keyboard::Key::D)
         keyDir = RIGHT;
+    else if (code == Keyboard::Key::M)
+        showDistances = !showDistances;
 
     if (gameState == PLAYING && code == Keyboard::Key::Escape)
     {
@@ -1059,6 +1069,95 @@ int getChaserDir(int g, int options[], int count)
         }
     }
     return options[smallest];
+}
+
+
+void buildDistanceMap()
+{
+
+    for (int r = 0; r < mazeROWS; r++)
+        for (int c = 0; c < mazeCOLS; c++)
+            dist[r][c] = 999;
+
+
+    dist[playerRow][playerCol] = 0;
+
+
+    int order[4] = { UP, LEFT, DOWN, RIGHT };
+    bool changed = true;
+    while (changed)
+    {
+        changed = false;
+        for (int r = 0; r < mazeROWS; r++)
+        {
+            for (int c = 0; c < mazeCOLS; c++)
+            {
+                if (maze[r][c] == '#')
+                    continue;
+
+                for (int i = 0; i < 4; i++)
+                {
+                    if (!checkMove(r, c, order[i]))
+                        continue;
+
+                    int nr = r, nc = c;
+                    if (order[i] == UP) nr--;
+                    else if (order[i] == DOWN) nr++;
+                    else if (order[i] == LEFT) nc--;
+                    else if (order[i] == RIGHT) nc++;
+
+                    if (dist[nr][nc] + 1 < dist[r][c])
+                    {
+                        dist[r][c] = dist[nr][nc] + 1;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+int chooseSmartDir(int g, int options[], int count)
+{
+    int best = 0;
+    int bestDist = 0;
+    for (int i = 0; i < count; i++)
+    {
+        int r = ghostRow[g], c = ghostCol[g];
+        if (options[i] == UP) r--;
+        else if (options[i] == DOWN) r++;
+        else if (options[i] == LEFT) c--;
+        else if (options[i] == RIGHT) c++;
+
+
+        if (i == 0 || dist[r][c] < bestDist)
+        {
+            best = i;
+            bestDist = dist[r][c];
+        }
+    }
+    return options[best];
+}
+
+void drawDistanceMap(RenderWindow& window)
+{
+    if (!showDistances)
+        return;
+
+    for (int i = 0; i < mazeROWS; i++)
+    {
+        for (int j = 0; j < mazeCOLS; j++)
+        {
+            if (maze[i][j] == '#' || dist[i][j] >= 999)
+                continue;
+
+            float cx = j * TILE + TILE / 2.f;
+            float cy = i * TILE + HUD + TILE / 2.f;
+            drawStyledText(window, to_string(dist[i][j]), 12, cx, cy - 8.f,
+                Color::White, Color::Black, 1.f, true, false);
+        }
+    }
 }
 
 void gameEnd(bool won)
@@ -1130,6 +1229,7 @@ void resetPos()
     }
     prevPlayerRow = playerRow;
     prevPlayerCol = playerCol;
+    buildDistanceMap();
 }
 
 void newGame()
@@ -1178,6 +1278,8 @@ void moveGhost(int g)
         return;
     if (ghostBlue[g] || g == 1 || g == 3)
         ghostDir[g] = getRandomDir(options, count);
+    else if (g == 0)
+        ghostDir[g] = chooseSmartDir(g, options, count);
     else
         ghostDir[g] = getChaserDir(g, options, count);
     if (ghostDir[g] == UP)
